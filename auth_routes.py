@@ -1,6 +1,9 @@
+import json
 import os
 import secrets
 import smtplib
+import urllib.error
+import urllib.request
 from datetime import datetime, timedelta
 from email.message import EmailMessage
 from flask import render_template, redirect, url_for, request, flash, session
@@ -17,24 +20,59 @@ def send_otp_email(user):
     db.session.commit()
 
     sender_email = os.getenv("SENDER_EMAIL", "").strip()
+    brevo_api_key = os.getenv("BREVO_API_KEY", "").strip()
     sender_pw = os.getenv("SENDER_APP_PASSWORD", "").replace(" ", "").strip()
 
+    html_body = f"""
+    <div style="font-family:Inter,Arial,sans-serif;max-width:460px;margin:auto;padding:24px;border:1px solid #e5e7eb;border-radius:14px;">
+        <h2 style="color:#6366f1;margin-top:0;">SpendWise Security</h2>
+        <p>Hi <strong>{user.username}</strong>, enter this 6-digit code to continue:</p>
+        <div style="font-size:32px;font-weight:700;letter-spacing:8px;text-align:center;background:#f3f4f6;padding:16px;border-radius:10px;margin:20px 0;">{otp}</div>
+        <p style="font-size:13px;color:#6b7280;">Valid for {OTP_EXPIRY_MINUTES} minutes. Never share this code.</p>
+    </div>"""
+
+    # 1. Brevo HTTPS API (Port 443 — works on Render Free Tier)
+    if brevo_api_key and sender_email:
+        payload = json.dumps({
+            "sender": {"name": "SpendWise Security", "email": sender_email},
+            "to": [{"email": user.email, "name": user.username}],
+            "subject": f"{otp} is your SpendWise verification code",
+            "htmlContent": html_body
+        }).encode("utf-8")
+
+        req = urllib.request.Request(
+            "https://api.brevo.com/v3/smtp/email",
+            data=payload,
+            headers={
+                "accept": "application/json",
+                "api-key": brevo_api_key,
+                "content-type": "application/json"
+            },
+            method="POST"
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                if 200 <= resp.status < 300:
+                    return True, None
+        except urllib.error.HTTPError as e:
+            err_body = e.read().decode("utf-8", errors="ignore")
+            print(f"\n[BREVO HTTP ERROR {e.code}]: {err_body}\n[FALLBACK OTP for {user.email}]: {otp}\n", flush=True)
+            return False, "Brevo rejected the email request. Fallback OTP printed in Render logs."
+        except Exception as e:
+            print(f"\n[BREVO ERROR]: {e}\n[FALLBACK OTP for {user.email}]: {otp}\n", flush=True)
+            return False, "Could not reach Brevo API. Fallback OTP printed in Render logs."
+
+    # 2. Gmail SMTP Fallback (for Local / Kaggle runs)
     if not sender_email or not sender_pw or "YOUR_GMAIL" in sender_email or "YOUR_16_CHAR" in sender_pw:
         print(f"\n[DEV MODE] OTP for {user.email}: {otp}\n", flush=True)
-        return False, "SMTP not configured in .env yet. Check console output for test OTP."
+        return False, "Email provider not configured in environment variables. Check logs for test OTP."
 
     msg = EmailMessage()
     msg['Subject'] = f"{otp} is your SpendWise verification code"
     msg['From'] = f"SpendWise Security <{sender_email}>"
     msg['To'] = user.email
     msg.set_content(f"Hi {user.username},\n\nYour SpendWise 2FA code is: {otp}\nValid for {OTP_EXPIRY_MINUTES} minutes.")
-    msg.add_alternative(f"""
-    <div style="font-family:Inter,Arial,sans-serif;max-width:460px;margin:auto;padding:24px;border:1px solid #e5e7eb;border-radius:14px;">
-        <h2 style="color:#6366f1;margin-top:0;">SpendWise Security</h2>
-        <p>Hi <strong>{user.username}</strong>, enter this 6-digit code to continue:</p>
-        <div style="font-size:32px;font-weight:700;letter-spacing:8px;text-align:center;background:#f3f4f6;padding:16px;border-radius:10px;margin:20px 0;">{otp}</div>
-        <p style="font-size:13px;color:#6b7280;">Valid for {OTP_EXPIRY_MINUTES} minutes. Never share this code.</p>
-    </div>""", subtype='html')
+    msg.add_alternative(html_body, subtype='html')
 
     try:
         with smtplib.SMTP_SSL('smtp.gmail.com', 465, timeout=10) as server:
