@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div><h3 class="fw-bold mb-0">Analytics & Reports</h3><small style="color:var(--sw-muted);">Visual breakdown across {{ tx_count }} recorded transactions</small></div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('statement') }}" target="_blank" class="btn btn-accent btn-sm rounded-pill px-3"><i class="bi bi-file-earmark-pdf me-1"></i>Monthly PDF Statement</a>
+        <a href="{{ url_for('export_csv') }}" class="btn btn-outline-success btn-sm rounded-pill px-3"><i class="bi bi-download me-1"></i>Export CSV</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="sw-card p-4">
+            <h6 class="fw-bold mb-3">Monthly Spending Trend</h6>
+            <div style="position: relative; height: 260px;"><canvas id="trendLineChart"></canvas></div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="sw-card p-4">
+            <h6 class="fw-bold mb-3">Monthly Income vs. Expense</h6>
+            <div style="position: relative; height: 260px;"><canvas id="incExpChart"></canvas></div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="sw-card p-4">
+            <h6 class="fw-bold mb-3">Spending by Category</h6>
+            <div style="position: relative; height: 260px;"><canvas id="catChart"></canvas></div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="sw-card p-4">
+            <h6 class="fw-bold mb-3">Payment Mode Split (UPI / Cash / Card)</h6>
+            <div style="position: relative; height: 260px;"><canvas id="modeChart"></canvas></div>
+        </div>
+    </div>
+</div>
+
+<script>
+const gridColor = 'rgba(148, 163, 184, 0.14)', tickColor = '#94a3b8';
+
+new Chart(document.getElementById('trendLineChart'), {
+    type: 'line',
+    data: {
+        labels: {{ months | tojson }},
+        datasets: [{
+            label: 'Monthly Spending (₹)',
+            data: {{ exp_values | tojson }},
+            borderColor: '#6366f1',
+            backgroundColor: 'rgba(99, 102, 241, 0.14)',
+            pointBackgroundColor: '#6366f1',
+            fill: true,
+            tension: 0.35
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: false,
+        scales: { x: { ticks: { color: tickColor }, grid: { display: false } }, y: { ticks: { color: tickColor }, grid: { color: gridColor }, beginAtZero: true } },
+        plugins: { legend: { labels: { color: tickColor, usePointStyle: true } } }
+    }
+});
+
+new Chart(document.getElementById('incExpChart'), {
+    type: 'bar',
+    data: { labels: {{ months | tojson }}, datasets: [{ label: 'Income (₹)', data: {{ inc_values | tojson }}, backgroundColor: '#10b981', borderRadius: 6 }, { label: 'Expense (₹)', data: {{ exp_values | tojson }}, backgroundColor: '#f43f5e', borderRadius: 6 }] },
+    options: { responsive: true, maintainAspectRatio: false, scales: { x: { ticks: { color: tickColor }, grid: { display: false } }, y: { ticks: { color: tickColor }, grid: { color: gridColor }, beginAtZero: true } }, plugins: { legend: { labels: { color: tickColor, usePointStyle: true } } } }
+});
+
+new Chart(document.getElementById('catChart'), {
+    type: 'doughnut',
+    data: { labels: {{ cat_labels | tojson }}, datasets: [{ data: {{ cat_values | tojson }}, backgroundColor: ['#6366f1','#10b981','#f59e0b','#f43f5e','#0ea5e9','#ec4899','#8b5cf6'], borderWidth: 0 }] },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { position: 'bottom', labels: { color: tickColor, usePointStyle: true } } } }
+});
+
+new Chart(document.getElementById('modeChart'), {
+    type: 'bar',
+    data: { labels: {{ mode_labels | tojson }}, datasets: [{ label: 'Spent (₹)', data: {{ mode_values | tojson }}, backgroundColor: ['#6366f1','#0ea5e9','#f59e0b','#10b981'], borderRadius: 8 }] },
+    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: { ticks: { color: tickColor }, grid: { color: gridColor } }, y: { ticks: { color: tickColor }, grid: { display: false } } }, plugins: { legend: { display: false } } }
+});
+</script>
+{% endblock %}

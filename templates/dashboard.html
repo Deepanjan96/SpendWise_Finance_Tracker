@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h3 class="fw-bold mb-0">Good to see you, {{ current_user.username }}</h3>
+        <small style="color: var(--sw-muted);">{{ today_label }}</small>
+    </div>
+    <button class="btn btn-accent rounded-pill px-4 fw-semibold d-none d-lg-inline-flex align-items-center gap-2" data-bs-toggle="offcanvas" data-bs-target="#addDrawer">
+        <i class="bi bi-plus-lg"></i>Add Entry
+    </button>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="sw-hero-card p-4 h-100 d-flex flex-column justify-content-between shadow">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <span class="small opacity-75">Net Balance</span>
+                    <h1 class="fw-bold num mb-0 mt-1">{{ '-' if net_balance < 0 else '' }}₹{{ "{:,.0f}".format(net_balance|abs) }}</h1>
+                </div>
+                <span class="badge rounded-pill px-3 py-2" style="background: rgba(255,255,255,0.18);">Savings Rate: {{ savings_rate }}%</span>
+            </div>
+            <div class="row g-2 mt-4 pt-3 border-top border-white border-opacity-25">
+                <div class="col-6"><small class="opacity-75 d-block"><i class="bi bi-arrow-down-left me-1"></i>Total Income</small><span class="fw-bold fs-5 num">₹{{ "{:,.0f}".format(total_income) }}</span></div>
+                <div class="col-6"><small class="opacity-75 d-block"><i class="bi bi-arrow-up-right me-1"></i>Total Expenses</small><span class="fw-bold fs-5 num">₹{{ "{:,.0f}".format(total_expense) }}</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="row g-3 h-100">
+            <div class="col-6">
+                <div class="sw-card p-3 h-100 d-flex flex-column justify-content-between">
+                    <span class="cat-icon" style="background:rgba(244,63,94,0.14);color:#f43f5e;"><i class="bi bi-calendar-check"></i></span>
+                    <div class="mt-3"><small style="color:var(--sw-muted);">Spent This Month</small><h4 class="fw-bold num mb-0 mt-1">₹{{ "{:,.0f}".format(this_month_spent) }}</h4></div>
+                </div>
+            </div>
+            <div class="col-6">
+                <div class="sw-card p-3 h-100 d-flex flex-column justify-content-between">
+                    <span class="cat-icon" style="background:rgba(245,158,11,0.14);color:#f59e0b;"><i class="bi bi-fire"></i></span>
+                    <div class="mt-3"><small style="color:var(--sw-muted);">Top Category</small><h4 class="fw-bold mb-0 mt-1">{{ top_category }}</h4></div>
+                </div>
+            </div>
+            <div class="col-12">
+                <div class="sw-card p-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small fw-semibold">Monthly Budget (₹{{ "{:,.0f}".format(budget) }})</span>
+                        <a href="{{ url_for('budgets') }}" class="small text-decoration-none fw-semibold" style="color:var(--sw-accent);">{{ budget_percent }}% Used →</a>
+                    </div>
+                    <div class="progress" style="height: 8px; background: var(--sw-surface-2);">
+                        <div class="progress-bar {% if budget_percent >= 100 %}bg-danger{% elif budget_percent >= 75 %}bg-warning{% else %}bg-success{% endif %}"
+                             style="width: {{ budget_percent }}%; {% if budget_percent > 0 %}min-width: 8px;{% endif %}"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if insights %}
+<div class="sw-card p-3 mb-4 d-flex align-items-center gap-3" style="border-left: 4px solid var(--sw-accent);">
+    <span class="cat-icon" style="background:rgba(99,102,241,0.14);color:#6366f1;"><i class="bi bi-lightbulb-fill"></i></span>
+    <div class="small"><strong class="me-2">Smart Insights:</strong>{% for tip in insights %}<span class="me-3" style="color:var(--sw-muted);">• {{ tip }}</span>{% endfor %}</div>
+</div>
+{% endif %}
+
+{% if recurring_bills %}
+<div class="sw-card p-3 mb-4">
+    <h6 class="fw-bold mb-2"><i class="bi bi-arrow-repeat me-2" style="color:var(--sw-accent);"></i>Quick-Log Recurring Bills</h6>
+    <div class="d-flex flex-wrap gap-2">
+        {% for b in recurring_bills %}
+        <div class="rounded-3 px-3 py-2 d-flex align-items-center gap-3 border" style="background:var(--sw-surface-2);border-color:var(--sw-border)!important;">
+            <div><div class="fw-semibold small">{{ b.title }}</div><div class="num" style="font-size:0.75rem;color:var(--sw-muted);">₹{{ "{:,.0f}".format(b.amount) }} • {{ b.payment_mode }}</div></div>
+            <a href="{{ url_for('log_recurring', id=b.id) }}" class="btn btn-sm btn-accent rounded-pill px-3">Log</a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="sw-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">Recent Transactions</h6>
+                <a href="{{ url_for('transactions') }}" class="small fw-semibold text-decoration-none" style="color:var(--sw-accent);">View All →</a>
+            </div>
+            {% if recent_tx %}
+            <div class="d-flex flex-column gap-2">
+                {% for t in recent_tx %}
+                {% set meta = cat_meta.get(t.category, cat_meta['Other']) %}
+                <div class="d-flex align-items-center justify-content-between p-2 rounded-3" style="background: var(--sw-surface-2);">
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="cat-icon" style="background:{{ meta.bg }};color:{{ meta.color }};"><i class="bi {{ meta.icon }}"></i></span>
+                        <div><div class="fw-semibold small">{{ t.title }}</div><div style="font-size:0.75rem;color:var(--sw-muted);">{{ t.category }} • {{ t.payment_mode }} • {{ t.date.strftime('%d %b') }}</div></div>
+                    </div>
+                    <div class="fw-bold num small {% if t.tx_type == 'Income' %}text-success{% else %}text-danger{% endif %}">{{ '+' if t.tx_type == 'Income' else '-' }}₹{{ "{:,.0f}".format(t.amount) }}</div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <span class="cat-icon mx-auto mb-3" style="width:52px;height:52px;background:rgba(99,102,241,0.14);color:#6366f1;font-size:1.4rem;"><i class="bi bi-receipt"></i></span>
+                <h6 class="fw-bold">No transactions yet</h6>
+                <p class="small mb-3" style="color:var(--sw-muted);">Tap below to log your first expense or income.</p>
+                <button class="btn btn-accent btn-sm rounded-pill px-4" data-bs-toggle="offcanvas" data-bs-target="#addDrawer">+ Add First Entry</button>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="sw-card p-4 h-100 d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">Spending Breakdown</h6>
+                <a href="{{ url_for('analytics') }}" class="small fw-semibold text-decoration-none" style="color:var(--sw-accent);">Full Reports →</a>
+            </div>
+            {% if cat_values %}
+            <div class="flex-grow-1" style="position: relative; min-height: 240px;"><canvas id="dashPie"></canvas></div>
+            {% else %}
+            <div class="text-center my-auto py-5 small" style="color:var(--sw-muted);">Add an expense to see your category chart.</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if cat_values %}
+<script>
+new Chart(document.getElementById('dashPie'), {
+    type: 'doughnut',
+    data: { labels: {{ cat_labels | tojson }}, datasets: [{ data: {{ cat_values | tojson }}, backgroundColor: ['#6366f1','#10b981','#f59e0b','#f43f5e','#0ea5e9','#ec4899','#8b5cf6'], borderWidth: 0 }] },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8', usePointStyle: true, padding: 14 } } } }
+});
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="mb-4"><h3 class="fw-bold mb-0">Budgets & Savings Goals</h3><small style="color:var(--sw-muted);">Control monthly spending for {{ month_name }} and track your targets</small></div>
+
+<div class="sw-card p-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+        <div>
+            <small style="color:var(--sw-muted);">Overall Monthly Budget</small>
+            <h4 class="fw-bold num mb-0">₹{{ "{:,.0f}".format(this_month_spent) }} <span class="fs-6 fw-normal" style="color:var(--sw-muted);">/ ₹{{ "{:,.0f}".format(overall_budget) }}</span></h4>
+        </div>
+        <form action="{{ url_for('set_budget') }}" method="POST" class="d-flex gap-2">
+            <input type="number" name="budget" value="{{ overall_budget|int }}" class="form-control form-control-sm" style="width:130px;" required>
+            <button class="btn btn-accent btn-sm rounded-3 px-3">Update</button>
+        </form>
+    </div>
+    <div class="progress" style="height: 10px; background: var(--sw-surface-2);">
+        <div class="progress-bar {% if overall_pct >= 100 %}bg-danger{% elif overall_pct >= 75 %}bg-warning{% else %}bg-success{% endif %}"
+             style="width: {{ overall_pct }}%; {% if overall_pct > 0 %}min-width: 8px;{% endif %}"></div>
+    </div>
+</div>
+
+<h5 class="fw-bold mb-3">Category Monthly Limits</h5>
+<div class="row g-3 mb-5">
+    {% for item in cat_budget_cards %}
+    {% set meta = cat_meta.get(item.category, cat_meta['Other']) %}
+    <div class="col-md-6 col-lg-4">
+        <div class="sw-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <div class="d-flex align-items-center gap-2"><span class="cat-icon" style="width:34px;height:34px;background:{{ meta.bg }};color:{{ meta.color }};"><i class="bi {{ meta.icon }}"></i></span><span class="fw-semibold">{{ item.category }}</span></div>
+                <span class="small fw-bold num {% if item.over %}text-danger{% endif %}">₹{{ "{:,.0f}".format(item.spent) }}{% if item.limit > 0 %} / ₹{{ "{:,.0f}".format(item.limit) }}{% endif %}</span>
+            </div>
+            {% if item.limit > 0 %}
+            <div class="progress mb-2" style="height: 7px; background: var(--sw-surface-2);"><div class="progress-bar {% if item.over %}bg-danger{% elif item.pct >= 75 %}bg-warning{% else %}bg-success{% endif %}" style="width: {{ item.pct }}%;"></div></div>
+            {% else %}
+            <div class="small mb-2" style="color:var(--sw-muted);">No limit set yet</div>
+            {% endif %}
+            <form action="{{ url_for('set_category_budget') }}" method="POST" class="d-flex gap-2 mt-2">
+                <input type="hidden" name="category" value="{{ item.category }}">
+                <input type="number" name="limit" placeholder="Set ₹ limit" value="{{ item.limit|int if item.limit > 0 else '' }}" class="form-control form-control-sm" required>
+                <button class="btn btn-sm btn-outline-secondary rounded-3">Save</button>
+            </form>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="sw-card p-4 h-100">
+            <h6 class="fw-bold mb-3"><i class="bi bi-flag-fill me-2 text-success"></i>Create Savings Goal</h6>
+            <form action="{{ url_for('add_goal') }}" method="POST">
+                <input type="text" name="name" placeholder="e.g., Emergency Fund, New Laptop" class="form-control mb-2" required>
+                <input type="number" name="target_amount" placeholder="Target Amount (₹)" class="form-control mb-2" required>
+                <input type="number" name="saved_amount" placeholder="Already Saved (₹, optional)" class="form-control mb-3">
+                <button class="btn btn-success w-100 rounded-3 fw-semibold">Add Goal</button>
+            </form>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="row g-3">
+            {% for g in goals %}
+            {% set gpct = [((g.saved_amount / g.target_amount) * 100)|round(1), 100]|min if g.target_amount > 0 else 0 %}
+            <div class="col-md-6">
+                <div class="sw-card p-3 h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h6 class="fw-bold mb-0">{{ g.name }}</h6>
+                            <a href="{{ url_for('delete_goal', id=g.id) }}" class="text-danger small" onclick="return confirm('Remove goal?')"><i class="bi bi-trash"></i></a>
+                        </div>
+                        <div class="small num mb-2" style="color:var(--sw-muted);"><strong style="color:var(--sw-text);">₹{{ "{:,.0f}".format(g.saved_amount) }}</strong> saved of ₹{{ "{:,.0f}".format(g.target_amount) }} ({{ gpct }}%)</div>
+                        <div class="progress mb-3" style="height: 8px; background: var(--sw-surface-2);"><div class="progress-bar bg-success" style="width: {{ gpct }}%;"></div></div>
+                    </div>
+                    <form action="{{ url_for('contribute_goal', id=g.id) }}" method="POST" class="d-flex gap-2">
+                        <input type="number" name="amount" placeholder="+ Add ₹" class="form-control form-control-sm" required>
+                        <button class="btn btn-sm btn-outline-success rounded-3 px-3">Add</button>
+                    </form>
+                </div>
+            </div>
+            {% else %}
+            <div class="col-12"><div class="sw-card p-5 text-center" style="color:var(--sw-muted);"><i class="bi bi-piggy-bank fs-2 d-block mb-2"></i>No savings goals yet. Create your first target on the left!</div></div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

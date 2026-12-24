@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div><h3 class="fw-bold mb-0">Transactions Ledger</h3><small style="color:var(--sw-muted);">Filter by category, date range, payment mode, or sort order</small></div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('export_csv') }}" class="btn btn-outline-success btn-sm rounded-pill px-3"><i class="bi bi-download me-1"></i>CSV</a>
+        <a href="{{ url_for('statement') }}" target="_blank" class="btn btn-outline-primary btn-sm rounded-pill px-3"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
+    </div>
+</div>
+
+<div class="sw-card p-3 mb-4">
+    <form method="GET" class="row g-2 align-items-end">
+        <div class="col-md-3"><label class="form-label small mb-1" style="color:var(--sw-muted);">Live Search</label><input type="text" id="ledgerSearch" class="form-control form-control-sm" placeholder="Search title..."></div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small mb-1" style="color:var(--sw-muted);">From Date</label>
+            <input type="date" name="start_date" value="{{ f_start }}" class="form-control form-control-sm" onchange="this.form.submit()">
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small mb-1" style="color:var(--sw-muted);">To Date</label>
+            <input type="date" name="end_date" value="{{ f_end }}" class="form-control form-control-sm" onchange="this.form.submit()">
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small mb-1" style="color:var(--sw-muted);">Category</label>
+            <select name="category" class="form-select form-select-sm" onchange="this.form.submit()">{% for c in ['All'] + expense_categories + ['Income'] %}<option value="{{ c }}" {% if f_cat == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+        </div>
+        <div class="col-6 col-md-3">
+            <label class="form-label small mb-1" style="color:var(--sw-muted);">Sort By</label>
+            <select name="sort" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="newest" {% if f_sort == 'newest' %}selected{% endif %}>Newest First</option>
+                <option value="oldest" {% if f_sort == 'oldest' %}selected{% endif %}>Oldest First</option>
+                <option value="high" {% if f_sort == 'high' %}selected{% endif %}>Highest Amount</option>
+                <option value="low" {% if f_sort == 'low' %}selected{% endif %}>Lowest Amount</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small mb-1" style="color:var(--sw-muted);">Type</label>
+            <select name="type" class="form-select form-select-sm" onchange="this.form.submit()">{% for opt in ['All', 'Expense', 'Income'] %}<option value="{{ opt }}" {% if f_type == opt %}selected{% endif %}>{{ opt }}</option>{% endfor %}</select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small mb-1" style="color:var(--sw-muted);">Mode</label>
+            <select name="mode" class="form-select form-select-sm" onchange="this.form.submit()">{% for m in ['All'] + payment_modes %}<option value="{{ m }}" {% if f_mode == m %}selected{% endif %}>{{ m }}</option>{% endfor %}</select>
+        </div>
+        <div class="col-md-2 ms-auto">
+            <a href="{{ url_for('transactions') }}" class="btn btn-sm btn-outline-secondary w-100">Reset Filters</a>
+        </div>
+    </form>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-3 small">
+    <span class="badge rounded-pill px-3 py-2 border" style="background:var(--sw-surface);color:var(--sw-text);">{{ transactions|length }} Entries</span>
+    <span class="badge rounded-pill px-3 py-2 text-success border" style="background:rgba(16,185,129,0.1);">Inflow: +₹{{ "{:,.0f}".format(filtered_inc) }}</span>
+    <span class="badge rounded-pill px-3 py-2 text-danger border" style="background:rgba(244,63,94,0.1);">Outflow: -₹{{ "{:,.0f}".format(filtered_exp) }}</span>
+</div>
+
+<div class="sw-card p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0" id="ledgerTable">
+            <thead><tr class="small" style="color:var(--sw-muted);"><th>Transaction</th><th>Date</th><th>Mode</th><th class="text-end">Amount</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+                {% for t in transactions %}
+                {% set meta = cat_meta.get(t.category, cat_meta['Other']) %}
+                <tr>
+                    <td>
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="cat-icon" style="background:{{ meta.bg }};color:{{ meta.color }};"><i class="bi {{ meta.icon }}"></i></span>
+                            <div><div class="fw-semibold small">{{ t.title }}{% if t.is_recurring %}<i class="bi bi-arrow-repeat ms-1" style="color:var(--sw-accent);"></i>{% endif %}</div><span style="font-size:0.74rem;color:var(--sw-muted);">{{ t.category }}</span></div>
+                        </div>
+                    </td>
+                    <td class="small" style="color:var(--sw-muted);">{{ t.date.strftime('%d %b %Y') }}</td>
+                    <td><span class="badge rounded-pill" style="background:var(--sw-surface-2);color:var(--sw-text);">{{ t.payment_mode }}</span></td>
+                    <td class="text-end fw-bold num {% if t.tx_type == 'Income' %}text-success{% else %}text-danger{% endif %}">{{ '+' if t.tx_type == 'Income' else '-' }}₹{{ "{:,.2f}".format(t.amount) }}</td>
+                    <td class="text-end">
+                        <a href="{{ url_for('edit_expense', id=t.id) }}" class="btn btn-sm btn-outline-secondary rounded-3"><i class="bi bi-pencil"></i></a>
+                        <a href="{{ url_for('delete_expense', id=t.id) }}" class="btn btn-sm btn-outline-danger rounded-3" onclick="return confirm('Delete this entry?')"><i class="bi bi-trash"></i></a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="text-center py-5" style="color:var(--sw-muted);">No matching transactions found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+<script>
+document.getElementById('ledgerSearch').addEventListener('input', function() {
+    const q = this.value.toLowerCase();
+    document.querySelectorAll('#ledgerTable tbody tr').forEach(r => { r.style.display = r.innerText.toLowerCase().includes(q) ? '' : 'none'; });
+});
+</script>
+{% endblock %}

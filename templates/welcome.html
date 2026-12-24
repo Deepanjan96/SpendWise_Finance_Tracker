@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="text-center py-5 mx-auto" style="max-width: 760px;">
+    <span class="badge rounded-pill px-3 py-2 mb-3" style="background: rgba(99,102,241,0.14); color: #6366f1;">
+        <i class="bi bi-stars me-1"></i>Smart Personal Finance for Everyday Spending
+    </span>
+    <h1 class="display-5 fw-bold mb-3">Track every rupee effortlessly, with bank-grade security.</h1>
+    <p class="lead mb-4" style="color: var(--sw-muted);">
+        Log UPI and cash spends by voice, auto-categorise in real time, monitor category budgets & savings goals, and protect your account with Email OTP 2FA.
+    </p>
+    <div class="d-flex justify-content-center gap-3 mb-5">
+        <a href="{{ url_for('register') }}" class="btn btn-accent btn-lg rounded-pill px-4 fw-semibold shadow">Get Started Free <i class="bi bi-arrow-right ms-1"></i></a>
+        <a href="{{ url_for('login') }}" class="btn btn-outline-secondary btn-lg rounded-pill px-4 fw-semibold">Sign In</a>
+    </div>
+</div>
+
+<div class="row g-3 mx-auto" style="max-width: 980px;">
+    <div class="col-md-4">
+        <div class="sw-card p-4 h-100">
+            <span class="cat-icon mb-3" style="background:rgba(99,102,241,0.14);color:#6366f1;"><i class="bi bi-mic-fill"></i></span>
+            <h5 class="fw-bold">Voice & Smart Auto-Tag</h5>
+            <p class="small mb-0" style="color:var(--sw-muted);">Speak "250 for Swiggy lunch" or type normally — SpendWise fills the amount, date, and category automatically.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="sw-card p-4 h-100">
+            <span class="cat-icon mb-3" style="background:rgba(16,185,129,0.14);color:#10b981;"><i class="bi bi-bullseye"></i></span>
+            <h5 class="fw-bold">Budgets & Savings Goals</h5>
+            <p class="small mb-0" style="color:var(--sw-muted);">Set overall and category-wise monthly limits, track savings rate, and monitor personal goals with live alerts.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="sw-card p-4 h-100">
+            <span class="cat-icon mb-3" style="background:rgba(244,63,94,0.14);color:#f43f5e;"><i class="bi bi-shield-lock-fill"></i></span>
+            <h5 class="fw-bold">Email OTP 2FA & Reports</h5>
+            <p class="small mb-0" style="color:var(--sw-muted);">Secure every sign-in with 6-digit Email OTP verification and export clean monthly PDF statements or CSV files.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

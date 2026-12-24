@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="sw-card auth-wrapper shadow-lg">
+    <div class="row g-0">
+        <div class="col-md-5 auth-brand-panel p-4 p-lg-5 d-flex flex-column justify-content-between">
+            <div>
+                <h3 class="fw-bold mb-2"><i class="bi bi-wallet2 me-2"></i>SpendWise</h3>
+                <p class="opacity-75 small">Sign in to access your budgets, savings goals, and live insights.</p>
+            </div>
+            <div class="p-3 rounded-4 my-4" style="background: rgba(255,255,255,0.14);">
+                <div class="d-flex align-items-center mb-2"><i class="bi bi-envelope-check-fill fs-4 me-2"></i><span class="fw-semibold">Protected by Email OTP 2FA</span></div>
+                <p class="small opacity-75 mb-0">Accounts with 2FA enabled verify every login with a fresh 6-digit email OTP.</p>
+            </div>
+            <small class="opacity-50">SpendWise Personal Finance</small>
+        </div>
+
+        <div class="col-md-7 p-4 p-lg-5 d-flex flex-column justify-content-center">
+            <h4 class="fw-bold mb-1">Welcome back</h4>
+            <p class="small mb-4" style="color:var(--sw-muted);">Sign in with your username or email.</p>
+            <form method="POST">
+                <div class="mb-3"><label class="form-label small fw-medium">Username or Email</label><input type="text" name="identifier" class="form-control" placeholder="Username or email" required autofocus></div>
+                <div class="mb-3">
+                    <label class="form-label small fw-medium">Password</label>
+                    <div class="input-group">
+                        <input type="password" id="loginPass" name="password" class="form-control" placeholder="Enter your password" required>
+                        <button class="btn btn-outline-secondary" type="button" onclick="const i=document.getElementById('loginPass');i.type=i.type==='password'?'text':'password';"><i class="bi bi-eye"></i></button>
+                    </div>
+                </div>
+                <div class="form-check mb-4">
+                    <input class="form-check-input" type="checkbox" name="remember" id="rememberMe">
+                    <label class="form-check-label small" style="color:var(--sw-muted);" for="rememberMe">Keep me signed in</label>
+                </div>
+                <button class="btn btn-accent w-100 py-2 fw-semibold rounded-3">Sign In <i class="bi bi-arrow-right ms-1"></i></button>
+            </form>
+            <p class="mt-4 mb-0 text-center small" style="color:var(--sw-muted);">New here? <a href="{{ url_for('register') }}" class="fw-semibold text-decoration-none" style="color:var(--sw-accent);">Create an account</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}
